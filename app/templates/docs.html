@@ -59,7 +59,8 @@
 
       <section id="jmeter">
         <h2>Планы JMeter</h2>
-        <p><code>smoke.jmx</code> проверяет путь от каталога до заказа. <code>load.jmx</code> позволяет менять число пользователей, длительность, метод и путь запроса.</p>
+        <p><code>profiles.jmx</code> содержит Smoke, стабильность и максперф. Интенсивность HTTP-кейсов задаёт <code>cases.csv</code>, параметры запуска — <code>profiles.properties</code>.</p>
+        <p><code>load.jmx</code> используется для упражнения с задержками и HTTP 503.</p>
         <p>Параметр каталога <code>delay_ms=250</code> добавляет задержку. Параметр заказа <code>error_rate=0.15</code> включает демонстрационные ответы 503.</p>
       </section>
 

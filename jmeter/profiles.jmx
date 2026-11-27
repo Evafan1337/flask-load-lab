@@ -1,0 +1,503 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.3">
+  <hashTree>
+    <TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="Flask Load Lab" enabled="true">
+      <stringProp name="TestPlan.comments">Выберите профиль через -JPROFILE и загрузите параметры из profiles.properties.</stringProp>
+      <boolProp name="TestPlan.functional_mode">false</boolProp>
+      <boolProp name="TestPlan.tearDown_on_shutdown">true</boolProp>
+      <boolProp name="TestPlan.serialize_threadgroups">false</boolProp>
+      <stringProp name="TestPlan.user_define_classpath" />
+    </TestPlan>
+    <hashTree>
+      <ConfigTestElement guiclass="HttpDefaultsGui" testclass="ConfigTestElement" testname="HTTP Request Defaults">
+        <stringProp name="HTTPSampler.domain">${__P(HOST,)}</stringProp>
+        <stringProp name="HTTPSampler.port">${__P(PORT,)}</stringProp>
+        <stringProp name="HTTPSampler.protocol">${__P(PROTOCOL,)}</stringProp>
+        <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="User Defined Variables">
+          <collectionProp name="Arguments.arguments" />
+        </elementProp>
+        <stringProp name="HTTPSampler.implementation" />
+        <stringProp name="HTTPSampler.connect_timeout">${__P(CONNECT_TIMEOUT_MS,)}</stringProp>
+        <stringProp name="HTTPSampler.response_timeout">${__P(RESPONSE_TIMEOUT_MS,)}</stringProp>
+      </ConfigTestElement>
+      <hashTree />
+      <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Smoke" enabled="true">
+        <stringProp name="ThreadGroup.num_threads">${__groovy(props.get('PROFILE') == 'smoke' ? 1 : 0)}</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">0</stringProp>
+        <stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
+        <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController" testname="Loop Controller">
+          <stringProp name="LoopController.loops">-1</stringProp>
+          <boolProp name="LoopController.continue_forever">false</boolProp>
+        </elementProp>
+      </ThreadGroup>
+      <hashTree>
+        <ModuleController guiclass="ModuleControllerGui" testclass="ModuleController" testname="Выбрать кейс" enabled="true">
+          <collectionProp name="ModuleController.node_path">
+            <stringProp name="0">WorkBench</stringProp>
+            <stringProp name="1">Flask Load Lab</stringProp>
+            <stringProp name="2">Выбор кейса</stringProp>
+          </collectionProp>
+        </ModuleController>
+        <hashTree />
+        <GenericController guiclass="LogicControllerGui" testclass="GenericController" testname="HTTP-кейсы" enabled="true" />
+        <hashTree>
+          <ModuleController guiclass="ModuleControllerGui" testclass="ModuleController" testname="Выполнить выбранный кейс" enabled="true">
+            <collectionProp name="ModuleController.node_path">
+              <stringProp name="0">WorkBench</stringProp>
+              <stringProp name="1">Flask Load Lab</stringProp>
+              <stringProp name="2">Кейсы магазина</stringProp>
+            </collectionProp>
+          </ModuleController>
+          <hashTree />
+        </hashTree>
+      </hashTree>
+      <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Стабильность" enabled="true">
+        <stringProp name="ThreadGroup.num_threads">${__groovy(props.get('PROFILE') == 'stability' ? props.get('STABILITY_THREADS') : 0)}</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">${__P(STABILITY_RAMP_UP_SECONDS,0)}</stringProp>
+        <stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
+        <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController" testname="Loop Controller">
+          <stringProp name="LoopController.loops">-1</stringProp>
+          <boolProp name="LoopController.continue_forever">false</boolProp>
+        </elementProp>
+        <boolProp name="ThreadGroup.scheduler">true</boolProp>
+        <stringProp name="ThreadGroup.duration">${__P(STABILITY_DURATION_SECONDS,)}</stringProp>
+      </ThreadGroup>
+      <hashTree>
+        <ModuleController guiclass="ModuleControllerGui" testclass="ModuleController" testname="Выбрать кейс" enabled="true">
+          <collectionProp name="ModuleController.node_path">
+            <stringProp name="0">WorkBench</stringProp>
+            <stringProp name="1">Flask Load Lab</stringProp>
+            <stringProp name="2">Выбор кейса</stringProp>
+          </collectionProp>
+        </ModuleController>
+        <hashTree />
+        <GenericController guiclass="LogicControllerGui" testclass="GenericController" testname="HTTP-кейсы" enabled="true" />
+        <hashTree>
+          <ConstantThroughputTimer guiclass="TestBeanGUI" testclass="ConstantThroughputTimer" testname="Целевая интенсивность" enabled="true">
+            <intProp name="calcMode">4</intProp>
+            <stringProp name="throughput">${lab_target_rpm}</stringProp>
+          </ConstantThroughputTimer>
+          <hashTree />
+          <ModuleController guiclass="ModuleControllerGui" testclass="ModuleController" testname="Выполнить выбранный кейс" enabled="true">
+            <collectionProp name="ModuleController.node_path">
+              <stringProp name="0">WorkBench</stringProp>
+              <stringProp name="1">Flask Load Lab</stringProp>
+              <stringProp name="2">Кейсы магазина</stringProp>
+            </collectionProp>
+          </ModuleController>
+          <hashTree />
+        </hashTree>
+      </hashTree>
+      <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Максперф" enabled="true">
+        <stringProp name="ThreadGroup.num_threads">${__groovy(props.get('PROFILE') == 'maxperf' ? props.get('MAXPERF_THREADS') : 0)}</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">${__P(MAXPERF_RAMP_UP_SECONDS,0)}</stringProp>
+        <stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
+        <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController" testname="Loop Controller">
+          <stringProp name="LoopController.loops">-1</stringProp>
+          <boolProp name="LoopController.continue_forever">false</boolProp>
+        </elementProp>
+        <boolProp name="ThreadGroup.scheduler">true</boolProp>
+        <stringProp name="ThreadGroup.duration">${__groovy(props.get('MAXPERF_STEP_SECONDS').toLong() * props.get('MAXPERF_STEPS').toLong())}</stringProp>
+      </ThreadGroup>
+      <hashTree>
+        <ModuleController guiclass="ModuleControllerGui" testclass="ModuleController" testname="Выбрать кейс" enabled="true">
+          <collectionProp name="ModuleController.node_path">
+            <stringProp name="0">WorkBench</stringProp>
+            <stringProp name="1">Flask Load Lab</stringProp>
+            <stringProp name="2">Выбор кейса</stringProp>
+          </collectionProp>
+        </ModuleController>
+        <hashTree />
+        <GenericController guiclass="LogicControllerGui" testclass="GenericController" testname="HTTP-кейсы" enabled="true" />
+        <hashTree>
+          <ConstantThroughputTimer guiclass="TestBeanGUI" testclass="ConstantThroughputTimer" testname="Целевая интенсивность" enabled="true">
+            <intProp name="calcMode">4</intProp>
+            <stringProp name="throughput">${lab_target_rpm}</stringProp>
+          </ConstantThroughputTimer>
+          <hashTree />
+          <ModuleController guiclass="ModuleControllerGui" testclass="ModuleController" testname="Выполнить выбранный кейс" enabled="true">
+            <collectionProp name="ModuleController.node_path">
+              <stringProp name="0">WorkBench</stringProp>
+              <stringProp name="1">Flask Load Lab</stringProp>
+              <stringProp name="2">Кейсы магазина</stringProp>
+            </collectionProp>
+          </ModuleController>
+          <hashTree />
+        </hashTree>
+      </hashTree>
+      <TestFragmentController guiclass="TestFragmentControllerGui" testclass="TestFragmentController" testname="Выбор кейса" enabled="true" />
+      <hashTree>
+        <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="Загрузить интенсивности и выбрать кейс" enabled="true">
+          <stringProp name="scriptLanguage">groovy</stringProp>
+          <stringProp name="cacheKey">true</stringProp>
+          <stringProp name="script"><![CDATA[
+import java.nio.charset.StandardCharsets
+import java.util.concurrent.ThreadLocalRandom
+import org.apache.jmeter.services.FileServer
+import org.apache.jmeter.threads.JMeterContextService
+
+try {
+    String profile = props.getProperty('PROFILE')
+    def rates = vars.getObject('lab_case_rates')
+    if (rates == null) {
+        def positiveLong = { String key ->
+            long value = props.getProperty(key, '').trim().toLong()
+            if (value <= 0) {
+                throw new IllegalArgumentException(key + ' must be positive')
+            }
+            value
+        }
+
+        def validCases = ['health', 'categories', 'catalog', 'product', 'cart', 'order'] as Set
+        String configuredPath = props.getProperty('CASES_FILE', '').trim()
+        if (configuredPath.isEmpty()) {
+            throw new IllegalArgumentException('Set CASES_FILE in the profile properties')
+        }
+        def csv = new File(configuredPath)
+        if (!csv.isAbsolute()) {
+            csv = new File(FileServer.getFileServer().getBaseDir(), configuredPath)
+        }
+        def lines = csv.readLines(StandardCharsets.UTF_8.name()).findAll { !it.isBlank() }
+        if (!lines || lines.remove(0).replaceFirst('^\uFEFF', '').trim() != 'name,intensity') {
+            throw new IllegalArgumentException('Expected CSV header name,intensity')
+        }
+        rates = [:]
+        lines.each { line ->
+            def fields = line.split(',', -1)*.trim()
+            if (fields.size() != 2 || !validCases.contains(fields[0]) || rates.containsKey(fields[0])) {
+                throw new IllegalArgumentException('Invalid or duplicate case: ' + line)
+            }
+            double rate = fields[1].toDouble()
+            if (!Double.isFinite(rate) || rate <= 0) {
+                throw new IllegalArgumentException('Intensity in RPS must be positive: ' + line)
+            }
+            rates[fields[0]] = rate
+        }
+        if (rates.keySet() != validCases) {
+            throw new IllegalArgumentException('Expected exactly these cases: ' + validCases)
+        }
+        double totalRps = rates.values().sum()
+        if (!Double.isFinite(totalRps * 60)) {
+            throw new IllegalArgumentException('Total intensity is too high')
+        }
+        if (profile == 'maxperf') {
+            long stages = positiveLong('MAXPERF_STEPS')
+            long stageMs = Math.multiplyExact(positiveLong('MAXPERF_STEP_SECONDS'), 1000L)
+            double step = props.getProperty('MAXPERF_STEP_MULTIPLIER', '').trim().toDouble()
+            if (!Double.isFinite(step) || step <= 0) {
+                throw new IllegalArgumentException('MAXPERF_STEP_MULTIPLIER must be positive')
+            }
+            if (!Double.isFinite(totalRps * (1 + (stages - 1) * step) * 60)) {
+                throw new IllegalArgumentException('Maximum intensity is too high')
+            }
+            vars.putObject('lab_maxperf_stages', stages)
+            vars.putObject('lab_maxperf_stage_ms', stageMs)
+            vars.putObject('lab_maxperf_step', step)
+        }
+
+        String productId = props.getProperty('PRODUCT_ID', '')
+        if (!(productId ==~ /[a-z0-9-]+/)) {
+            throw new IllegalArgumentException('PRODUCT_ID must contain lowercase letters, digits or hyphens')
+        }
+        long price = positiveLong('PRODUCT_PRICE')
+        long quantity = positiveLong('QUANTITY')
+        vars.put('lab_product_id', productId)
+        vars.put('lab_product_price', price.toString())
+        vars.put('lab_quantity', quantity.toString())
+        vars.put('lab_cart_total', Math.multiplyExact(price, quantity).toString())
+        vars.putObject('lab_total_rps', totalRps)
+        vars.putObject('lab_case_rates', rates)
+    }
+
+    if (profile == 'smoke') {
+        int nextIndex = vars.getIteration() - 1
+        if (nextIndex == rates.size()) {
+            SampleResult.setStopThread(true)
+        } else {
+            vars.put('lab_case_name', rates.keySet().toList()[nextIndex])
+        }
+        SampleResult.setIgnore()
+        return
+    }
+
+    double totalRps = vars.getObject('lab_total_rps')
+    double pick = ThreadLocalRandom.current().nextDouble(totalRps)
+    def selected = rates.entrySet().find { entry ->
+        pick -= entry.value
+        pick < 0
+    }
+    vars.put('lab_case_name', selected?.key ?: rates.keySet().last())
+
+    double multiplier = 1
+    if (profile == 'maxperf') {
+        long elapsed = Math.max(0L, System.currentTimeMillis() - JMeterContextService.getTestStartTime())
+        long stageMs = vars.getObject('lab_maxperf_stage_ms')
+        long stages = vars.getObject('lab_maxperf_stages')
+        long stage = Math.min(stages - 1, elapsed.intdiv(stageMs))
+        multiplier += stage * vars.getObject('lab_maxperf_step')
+    }
+    vars.put('lab_target_rpm', (totalRps * multiplier * 60).toString())
+    SampleResult.setIgnore()
+} catch (Exception error) {
+    log.error('Invalid JMeter profile configuration', error)
+    SampleResult.setSampleLabel('PROFILE CONFIG ERROR')
+    SampleResult.setResponseMessage(error.message)
+    SampleResult.setSuccessful(false)
+    SampleResult.setStopTest(true)
+}
+]]></stringProp>
+        </JSR223Sampler>
+        <hashTree />
+      </hashTree>
+      <TestFragmentController guiclass="TestFragmentControllerGui" testclass="TestFragmentController" testname="Кейсы магазина" enabled="true" />
+      <hashTree>
+        <SwitchController guiclass="SwitchControllerGui" testclass="SwitchController" testname="Выбор по имени" enabled="true">
+          <stringProp name="SwitchController.value">${lab_case_name}</stringProp>
+        </SwitchController>
+        <hashTree>
+          <GenericController guiclass="LogicControllerGui" testclass="GenericController" testname="health" enabled="true" />
+          <hashTree>
+            <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="GET /health" enabled="true">
+              <stringProp name="HTTPSampler.path">/health</stringProp>
+              <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
+              <stringProp name="HTTPSampler.method">GET</stringProp>
+              <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+              <stringProp name="HTTPSampler.contentEncoding">UTF-8</stringProp>
+              <boolProp name="HTTPSampler.postBodyRaw">false</boolProp>
+              <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
+                <collectionProp name="Arguments.arguments" />
+              </elementProp>
+            </HTTPSamplerProxy>
+            <hashTree>
+              <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="HTTP 200" enabled="true">
+                <collectionProp name="Asserion.test_strings">
+                  <stringProp name="0">200</stringProp>
+                </collectionProp>
+                <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+                <boolProp name="Assertion.assume_success">false</boolProp>
+                <intProp name="Assertion.test_type">8</intProp>
+              </ResponseAssertion>
+              <hashTree />
+              <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Поля ответа" enabled="true">
+                <collectionProp name="Asserion.test_strings">
+                  <stringProp name="0">"status"\s*:\s*"ok"</stringProp>
+                </collectionProp>
+                <stringProp name="Assertion.test_field">Assertion.response_data</stringProp>
+                <boolProp name="Assertion.assume_success">false</boolProp>
+                <intProp name="Assertion.test_type">2</intProp>
+              </ResponseAssertion>
+              <hashTree />
+            </hashTree>
+          </hashTree>
+          <GenericController guiclass="LogicControllerGui" testclass="GenericController" testname="categories" enabled="true" />
+          <hashTree>
+            <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="GET /api/categories" enabled="true">
+              <stringProp name="HTTPSampler.path">/api/categories</stringProp>
+              <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
+              <stringProp name="HTTPSampler.method">GET</stringProp>
+              <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+              <stringProp name="HTTPSampler.contentEncoding">UTF-8</stringProp>
+              <boolProp name="HTTPSampler.postBodyRaw">false</boolProp>
+              <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
+                <collectionProp name="Arguments.arguments" />
+              </elementProp>
+            </HTTPSamplerProxy>
+            <hashTree>
+              <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="HTTP 200" enabled="true">
+                <collectionProp name="Asserion.test_strings">
+                  <stringProp name="0">200</stringProp>
+                </collectionProp>
+                <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+                <boolProp name="Assertion.assume_success">false</boolProp>
+                <intProp name="Assertion.test_type">8</intProp>
+              </ResponseAssertion>
+              <hashTree />
+              <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Поля ответа" enabled="true">
+                <collectionProp name="Asserion.test_strings">
+                  <stringProp name="0">"categories"\s*:\s*\[\s*"</stringProp>
+                </collectionProp>
+                <stringProp name="Assertion.test_field">Assertion.response_data</stringProp>
+                <boolProp name="Assertion.assume_success">false</boolProp>
+                <intProp name="Assertion.test_type">2</intProp>
+              </ResponseAssertion>
+              <hashTree />
+            </hashTree>
+          </hashTree>
+          <GenericController guiclass="LogicControllerGui" testclass="GenericController" testname="catalog" enabled="true" />
+          <hashTree>
+            <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="GET /api/products" enabled="true">
+              <stringProp name="HTTPSampler.path">/api/products</stringProp>
+              <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
+              <stringProp name="HTTPSampler.method">GET</stringProp>
+              <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+              <stringProp name="HTTPSampler.contentEncoding">UTF-8</stringProp>
+              <boolProp name="HTTPSampler.postBodyRaw">false</boolProp>
+              <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
+                <collectionProp name="Arguments.arguments" />
+              </elementProp>
+            </HTTPSamplerProxy>
+            <hashTree>
+              <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="HTTP 200" enabled="true">
+                <collectionProp name="Asserion.test_strings">
+                  <stringProp name="0">200</stringProp>
+                </collectionProp>
+                <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+                <boolProp name="Assertion.assume_success">false</boolProp>
+                <intProp name="Assertion.test_type">8</intProp>
+              </ResponseAssertion>
+              <hashTree />
+              <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Поля ответа" enabled="true">
+                <collectionProp name="Asserion.test_strings">
+                  <stringProp name="0">"products"\s*:\s*\[</stringProp>
+                  <stringProp name="1">"id"\s*:\s*"${lab_product_id}"</stringProp>
+                </collectionProp>
+                <stringProp name="Assertion.test_field">Assertion.response_data</stringProp>
+                <boolProp name="Assertion.assume_success">false</boolProp>
+                <intProp name="Assertion.test_type">2</intProp>
+              </ResponseAssertion>
+              <hashTree />
+            </hashTree>
+          </hashTree>
+          <GenericController guiclass="LogicControllerGui" testclass="GenericController" testname="product" enabled="true" />
+          <hashTree>
+            <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="GET /api/products/${lab_product_id}" enabled="true">
+              <stringProp name="HTTPSampler.path">/api/products/${lab_product_id}</stringProp>
+              <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
+              <stringProp name="HTTPSampler.method">GET</stringProp>
+              <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+              <stringProp name="HTTPSampler.contentEncoding">UTF-8</stringProp>
+              <boolProp name="HTTPSampler.postBodyRaw">false</boolProp>
+              <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
+                <collectionProp name="Arguments.arguments" />
+              </elementProp>
+            </HTTPSamplerProxy>
+            <hashTree>
+              <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="HTTP 200" enabled="true">
+                <collectionProp name="Asserion.test_strings">
+                  <stringProp name="0">200</stringProp>
+                </collectionProp>
+                <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+                <boolProp name="Assertion.assume_success">false</boolProp>
+                <intProp name="Assertion.test_type">8</intProp>
+              </ResponseAssertion>
+              <hashTree />
+              <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Поля ответа" enabled="true">
+                <collectionProp name="Asserion.test_strings">
+                  <stringProp name="0">"product"\s*:\s*\{</stringProp>
+                  <stringProp name="1">"id"\s*:\s*"${lab_product_id}"</stringProp>
+                  <stringProp name="2">"price"\s*:\s*${lab_product_price}\b</stringProp>
+                </collectionProp>
+                <stringProp name="Assertion.test_field">Assertion.response_data</stringProp>
+                <boolProp name="Assertion.assume_success">false</boolProp>
+                <intProp name="Assertion.test_type">2</intProp>
+              </ResponseAssertion>
+              <hashTree />
+            </hashTree>
+          </hashTree>
+          <GenericController guiclass="LogicControllerGui" testclass="GenericController" testname="cart" enabled="true" />
+          <hashTree>
+            <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="POST /api/cart" enabled="true">
+              <stringProp name="HTTPSampler.path">/api/cart</stringProp>
+              <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
+              <stringProp name="HTTPSampler.method">POST</stringProp>
+              <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+              <stringProp name="HTTPSampler.contentEncoding">UTF-8</stringProp>
+              <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
+              <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
+                <collectionProp name="Arguments.arguments">
+                  <elementProp name="" elementType="HTTPArgument">
+                    <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                    <stringProp name="Argument.value">{"items":[{"id":"${lab_product_id}","quantity":${lab_quantity}}]}</stringProp>
+                    <stringProp name="Argument.metadata">=</stringProp>
+                  </elementProp>
+                </collectionProp>
+              </elementProp>
+            </HTTPSamplerProxy>
+            <hashTree>
+              <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="JSON body">
+                <collectionProp name="HeaderManager.headers">
+                  <elementProp name="" elementType="Header">
+                    <stringProp name="Header.name">Content-Type</stringProp>
+                    <stringProp name="Header.value">application/json</stringProp>
+                  </elementProp>
+                </collectionProp>
+              </HeaderManager>
+              <hashTree />
+              <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="HTTP 200" enabled="true">
+                <collectionProp name="Asserion.test_strings">
+                  <stringProp name="0">200</stringProp>
+                </collectionProp>
+                <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+                <boolProp name="Assertion.assume_success">false</boolProp>
+                <intProp name="Assertion.test_type">8</intProp>
+              </ResponseAssertion>
+              <hashTree />
+              <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Поля ответа" enabled="true">
+                <collectionProp name="Asserion.test_strings">
+                  <stringProp name="0">"id"\s*:\s*"${lab_product_id}"</stringProp>
+                  <stringProp name="1">"quantity"\s*:\s*${lab_quantity}\b</stringProp>
+                  <stringProp name="2">"subtotal"\s*:\s*${lab_cart_total}\b</stringProp>
+                  <stringProp name="3">"total"\s*:\s*${lab_cart_total}\b</stringProp>
+                </collectionProp>
+                <stringProp name="Assertion.test_field">Assertion.response_data</stringProp>
+                <boolProp name="Assertion.assume_success">false</boolProp>
+                <intProp name="Assertion.test_type">2</intProp>
+              </ResponseAssertion>
+              <hashTree />
+            </hashTree>
+          </hashTree>
+          <GenericController guiclass="LogicControllerGui" testclass="GenericController" testname="order" enabled="true" />
+          <hashTree>
+            <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="POST /api/orders" enabled="true">
+              <stringProp name="HTTPSampler.path">/api/orders</stringProp>
+              <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
+              <stringProp name="HTTPSampler.method">POST</stringProp>
+              <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+              <stringProp name="HTTPSampler.contentEncoding">UTF-8</stringProp>
+              <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
+              <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
+                <collectionProp name="Arguments.arguments">
+                  <elementProp name="" elementType="HTTPArgument">
+                    <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                    <stringProp name="Argument.value">{"items":[{"id":"${lab_product_id}","quantity":${lab_quantity}}]}</stringProp>
+                    <stringProp name="Argument.metadata">=</stringProp>
+                  </elementProp>
+                </collectionProp>
+              </elementProp>
+            </HTTPSamplerProxy>
+            <hashTree>
+              <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="JSON body">
+                <collectionProp name="HeaderManager.headers">
+                  <elementProp name="" elementType="Header">
+                    <stringProp name="Header.name">Content-Type</stringProp>
+                    <stringProp name="Header.value">application/json</stringProp>
+                  </elementProp>
+                </collectionProp>
+              </HeaderManager>
+              <hashTree />
+              <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="HTTP 201" enabled="true">
+                <collectionProp name="Asserion.test_strings">
+                  <stringProp name="0">201</stringProp>
+                </collectionProp>
+                <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+                <boolProp name="Assertion.assume_success">false</boolProp>
+                <intProp name="Assertion.test_type">8</intProp>
+              </ResponseAssertion>
+              <hashTree />
+              <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Поля ответа" enabled="true">
+                <collectionProp name="Asserion.test_strings">
+                  <stringProp name="0">"order_number"\s*:\s*"[A-Za-z0-9-]+"</stringProp>
+                  <stringProp name="1">"total"\s*:\s*${lab_cart_total}\b</stringProp>
+                </collectionProp>
+                <stringProp name="Assertion.test_field">Assertion.response_data</stringProp>
+                <boolProp name="Assertion.assume_success">false</boolProp>
+                <intProp name="Assertion.test_type">2</intProp>
+              </ResponseAssertion>
+              <hashTree />
+            </hashTree>
+          </hashTree>
+        </hashTree>
+      </hashTree>
+    </hashTree>
+  </hashTree>
+</jmeterTestPlan>

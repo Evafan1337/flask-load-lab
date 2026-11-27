@@ -19,6 +19,21 @@ jobs:
         run: docker compose up --build -d --wait
       - name: Run the JMeter smoke plan
         run: LOCAL_UID="$(id -u)" LOCAL_GID="$(id -g)" docker compose run --rm --build jmeter smoke
+      - name: Check JMeter load profile selection
+        run: |
+          export LOCAL_UID="$(id -u)" LOCAL_GID="$(id -g)"
+          docker compose run --rm jmeter stability -JSTABILITY_DURATION_SECONDS=10
+          docker compose run --rm jmeter maxperf -JMAXPERF_STEP_SECONDS=6 -JMAXPERF_STEPS=2
+          python - <<'PY'
+          import csv
+          from pathlib import Path
+
+          for profile, group in (("stability", "Стабильность"), ("maxperf", "Максперф")):
+              result = next(Path("reports").glob(f"jmeter-{profile}-*/results.jtl"))
+              with result.open(encoding="utf-8", newline="") as stream:
+                  rows = list(csv.DictReader(stream))
+              assert rows and all(row["threadName"].startswith(group + " ") for row in rows), profile
+          PY
       - name: Check the Grafana dashboard and Prometheus
         run: |
           curl --fail --retry 12 --retry-all-errors --retry-delay 2 http://127.0.0.1:3000/api/health
@@ -30,8 +45,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: jmeter-docker-smoke
-          path: reports/jmeter-smoke-*/
+          name: jmeter-docker-profiles
+          path: reports/jmeter-*/
           if-no-files-found: ignore
 
   native-windows:
@@ -85,11 +100,13 @@ jobs:
             if (!$ready) { throw 'Flask did not start' }
             $jmeter = Join-Path $env:RUNNER_TEMP 'apache-jmeter-5.6.3/bin/jmeter.bat'
             $results = Join-Path $out.FullName 'results.jtl'
-            & $jmeter -n -t jmeter/smoke.jmx -l $results -j (Join-Path $out.FullName 'jmeter.log') `
+            & $jmeter -n -t jmeter/profiles.jmx -q jmeter/profiles.properties '-JPROFILE=smoke' `
+              -l $results -j (Join-Path $out.FullName 'jmeter.log') `
               -e -o (Join-Path $out.FullName 'html')
             if ($LASTEXITCODE -ne 0) { throw 'JMeter returned an error' }
             $samples = @(Import-Csv -LiteralPath $results)
             if ($samples.Count -ne 6 -or @($samples | Where-Object success -ne 'true').Count -gt 0 -or
+                @($samples.label | Sort-Object -Unique).Count -ne 6 -or
                 @($samples | Where-Object responseCode -eq '200').Count -ne 5 -or
                 @($samples | Where-Object responseCode -eq '201').Count -ne 1 -or
                 !(Test-Path (Join-Path $out.FullName 'html/index.html'))) {

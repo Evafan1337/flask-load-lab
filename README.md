@@ -40,14 +40,14 @@ docker compose run --rm --build jmeter smoke
 
 ```powershell
 $stamp = Get-Date -Format yyyyMMdd-HHmmss
-jmeter.bat -n -t .\jmeter\smoke.jmx -l ".\reports\smoke-$stamp.jtl" -j ".\reports\smoke-$stamp.log" -e -o ".\reports\smoke-$stamp-html"
+jmeter.bat -n -t .\jmeter\profiles.jmx -q .\jmeter\profiles.properties "-JPROFILE=smoke" -l ".\reports\smoke-$stamp.jtl" -j ".\reports\smoke-$stamp.log" -e -o ".\reports\smoke-$stamp-html"
 ```
 
 Проверьте в HTML-отчёте шесть успешных запросов, включая создание демо-заказа. [Подробности запуска в Windows и необязательный Locust](docs/locust.md)
 
 ## Нагрузка в JMeter
 
-В [практикуме](docs/lesson.md) три сценария. Каталог отвечает в обычном режиме и с добавленной задержкой, а оформление демо-заказа моделирует ответы HTTP 503. Сравните RPS, p95 и долю ошибок на дашборде и в отчётах JMeter.
+В [практикуме](docs/lesson.md) есть три профиля JMeter. Smoke выполняет каждый запрос один раз. Стабильность держит заданный RPS, максперф повышает его по ступеням. В отдельном упражнении сравните каталог с задержкой и без неё и посмотрите, как HTTP 503 при оформлении заказа влияют на метрики.
 
 В практикуме используются следующие маршруты.
 
