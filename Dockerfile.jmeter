@@ -6,7 +6,7 @@ RUN (curl -fsSL --connect-timeout 15 https://archive.apache.org/dist/jmeter/bina
     && tar -xzf /tmp/jmeter.tgz -C /opt \
     && rm /tmp/jmeter.tgz
 
-COPY scripts/run-jmeter.sh /usr/local/bin/run-jmeter
+COPY scripts/jmeter-container.sh /usr/local/bin/run-jmeter
 ENV PATH="/opt/apache-jmeter-5.6.3/bin:${PATH}"
 WORKDIR /tmp
 ENTRYPOINT ["/bin/sh", "/usr/local/bin/run-jmeter"]

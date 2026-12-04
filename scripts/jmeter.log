@@ -1,0 +1,20 @@
+2026-12-04 16:09:28,105 INFO o.a.j.u.JMeterUtils: Setting Locale to en_EN
+2026-12-04 16:09:28,119 INFO o.a.j.JMeter: Loading user properties from: /home/user1/projects/study_projects/Load Testing/flask-load-lab/.runtime/apache-jmeter-5.6.3/bin/user.properties
+2026-12-04 16:09:28,120 INFO o.a.j.JMeter: Loading system properties from: /home/user1/projects/study_projects/Load Testing/flask-load-lab/.runtime/apache-jmeter-5.6.3/bin/system.properties
+2026-12-04 16:09:28,124 INFO o.a.j.JMeter: Copyright (c) 1998-2024 The Apache Software Foundation
+2026-12-04 16:09:28,125 INFO o.a.j.JMeter: Version 5.6.3
+2026-12-04 16:09:28,125 INFO o.a.j.JMeter: java.version=17.0.21.1
+2026-12-04 16:09:28,125 INFO o.a.j.JMeter: java.vm.name=OpenJDK 64-Bit Server VM
+2026-12-04 16:09:28,125 INFO o.a.j.JMeter: os.name=Linux
+2026-12-04 16:09:28,125 INFO o.a.j.JMeter: os.arch=amd64
+2026-12-04 16:09:28,125 INFO o.a.j.JMeter: os.version=7.0.0-44-generic
+2026-12-04 16:09:28,125 INFO o.a.j.JMeter: file.encoding=UTF-8
+2026-12-04 16:09:28,125 INFO o.a.j.JMeter: java.awt.headless=null
+2026-12-04 16:09:28,125 INFO o.a.j.JMeter: Max memory     =1073741824
+2026-12-04 16:09:28,125 INFO o.a.j.JMeter: Available Processors =16
+2026-12-04 16:09:28,133 INFO o.a.j.JMeter: Default Locale=English (EN)
+2026-12-04 16:09:28,133 INFO o.a.j.JMeter: JMeter  Locale=English (EN)
+2026-12-04 16:09:28,133 INFO o.a.j.JMeter: JMeterHome=/home/user1/projects/study_projects/Load Testing/flask-load-lab/.runtime/apache-jmeter-5.6.3
+2026-12-04 16:09:28,133 INFO o.a.j.JMeter: user.dir  =/home/user1/projects/study_projects/Load Testing/flask-load-lab/scripts
+2026-12-04 16:09:28,134 INFO o.a.j.JMeter: PWD       =/home/user1/projects/study_projects/Load Testing/flask-load-lab/scripts
+2026-12-04 16:09:28,134 INFO o.a.j.JMeter: IP: 127.0.1.1 Name: user1-MS-7A38 FullName: user1-MS-7A38

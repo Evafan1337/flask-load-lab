@@ -13,7 +13,7 @@ docker compose up --build -d --wait
 docker compose run --rm --build jmeter smoke
 ```
 
-При первой сборке Docker скачает базовые образы и JMeter 5.6.3. Smoke проверяет шесть запросов от каталога до создания заказа. Путь к HTML-отчёту выводится в терминал.
+При первой сборке Docker скачает базовые образы и JMeter 5.6.3. Smoke проверяет восемь запросов от каталога до создания заказа. Путь к HTML-отчёту выводится в терминал.
 
 | Что открыть | Адрес |
 | --- | --- |
@@ -36,14 +36,14 @@ docker compose run --rm --build jmeter smoke
 
 Установщик рассчитан на Windows x64. Он скачивает и сверяет контрольные суммы инструментов, затем сохраняет их в каталоге проекта. Магазин, Grafana и Prometheus доступны по тем же адресам. Перед переключением между способами запуска остановите текущий стенд, чтобы освободить порты.
 
-Для нативного прогона подготовьте Java 17 и Apache JMeter 5.6.3. Добавьте JMeter в `PATH` или укажите путь к `jmeter.bat` целиком. Выполните эту команду из корня проекта.
+Для JMeter нужны Java 17 или новее, Python 3 и Apache JMeter 5.6.3. Укажите путь к `jmeter.bat`, если он отсутствует в `PATH`.
 
 ```powershell
-$stamp = Get-Date -Format yyyyMMdd-HHmmss
-jmeter.bat -n -t .\jmeter\profiles.jmx -q .\jmeter\profiles.properties "-JPROFILE=smoke" -l ".\reports\smoke-$stamp.jtl" -j ".\reports\smoke-$stamp.log" -e -o ".\reports\smoke-$stamp-html"
+.\scripts\Start-JMeter.ps1 -JMeter "C:\tools\apache-jmeter-5.6.3\bin\jmeter.bat"
+.\scripts\Run-JMeter.ps1 -JMeter "C:\tools\apache-jmeter-5.6.3\bin\jmeter.bat" -DurationSeconds 60 -LoadMultiplier 2
 ```
 
-Проверьте в HTML-отчёте шесть успешных запросов, включая создание демо-заказа. [Подробности запуска в Windows и необязательный Locust](docs/locust.md)
+Первая команда открывает JMeter GUI, вторая запускает все кейсы из CSV параллельно. На Linux используйте `./scripts/run-jmeter.sh` для GUI и `./scripts/run-profile.sh` для нагрузки. [Настройка и параметры запуска](docs/lesson.md#локальный-jmeter).
 
 ## Нагрузка в JMeter
 
@@ -76,3 +76,7 @@ docker compose down
 ```
 
 Если при запуске занят порт, проверьте `5000`, `9090` и `3000`. Если JMeter в Docker на Linux не может записать отчёт, задайте в `.env` свои `LOCAL_UID` и `LOCAL_GID` из команд `id -u` и `id -g`. Формат переменных приведён в `.env.example`. Сгенерированные отчёты и локальные настройки хранятся в рабочей копии. [Проверки GitHub Actions](https://github.com/Evafan1337/flask-load-lab/actions)
+
+## Монитор и Jenkins
+
+Простой монитор JMeter и локальный Jenkins с запуском профиля по кнопке: [инструкция](docs/lesson.md#локальный-монитор-и-jenkins).

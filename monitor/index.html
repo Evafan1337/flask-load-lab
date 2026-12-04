@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JMeter · монитор</title>
+<style>
+body{font:15px system-ui,sans-serif;max-width:960px;margin:40px auto;padding:0 20px;color:#172336;background:#f6f8fb}h1{font-size:24px} .muted{color:#536477}.cards{display:flex;gap:12px;flex-wrap:wrap;margin:20px 0}.card{background:white;border:1px solid #dbe2ea;border-radius:8px;padding:16px;min-width:130px;flex:1}.number{font-size:26px;font-weight:700}.chart{background:white;border:1px solid #dbe2ea;border-radius:8px;padding:16px}canvas{width:100%;height:150px}table{border-collapse:collapse;width:100%;margin-top:20px;background:white}th,td{text-align:left;padding:10px;border-bottom:1px solid #dbe2ea}th:not(:first-child),td:not(:first-child){text-align:right} .bad{color:#b42318}
+</style>
+</head>
+<body>
+<h1>JMeter · монитор</h1><div id="status" class="muted">Ожидание результатов</div>
+<div class="cards"><div class="card">Семплы<div class="number" id="total">0</div></div><div class="card">Успешные<div class="number" id="ok">0</div></div><div class="card">Ошибки<div class="number bad" id="errors">0</div></div><div class="card">Среднее время<div class="number" id="mean">0 мс</div></div></div>
+<div class="chart"><div>Семплы в секунду · последние 60 секунд</div><canvas id="chart" width="900" height="150"></canvas></div>
+<table><thead><tr><th>Кейс</th><th>Семплы</th><th>Ошибки</th><th>Среднее, мс</th></tr></thead><tbody id="cases"></tbody></table>
+<script>
+const $=id=>document.getElementById(id);const statuses={waiting:'Ожидание запуска',running:'Выполняется',failed:'Завершён с ошибками',finished:'Завершён',unknown:'Состояние неизвестно'};
+async function refresh(){try{const response=await fetch('/api/status',{cache:'no-store'});if(!response.ok)throw Error();const data=await response.json();$('status').textContent=(statuses[data.status]||data.status)+(data.run?' · '+data.run:'');let total=0,errors=0,weighted=0;$('cases').replaceChildren();for(const c of data.cases){total+=c.total;errors+=c.errors;weighted+=c.mean_ms*c.total;const tr=document.createElement('tr');for(const v of [c.name,c.total,c.errors,c.mean_ms]){const td=document.createElement('td');td.textContent=v;tr.append(td)}$('cases').append(tr)}$('total').textContent=total;$('ok').textContent=total-errors;$('errors').textContent=errors;$('mean').textContent=(total?(weighted/total).toFixed(1):0)+' мс';const canvas=$('chart'),ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);let now=Math.floor(Date.now()/1000), points=new Map(data.series),max=Math.max(1,...data.series.map(x=>x[1]));ctx.strokeStyle='#156bc1';ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<60;i++){const x=i*w/59,y=h-8-(points.get(now-59+i)||0)*(h-24)/max;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();ctx.fillStyle='#536477';ctx.fillText('пик: '+max+' / с',8,15)}catch(e){$('status').textContent='Нет связи с монитором'}}refresh();setInterval(refresh,2000);
+</script>
+</body></html>

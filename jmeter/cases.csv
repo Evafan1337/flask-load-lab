@@ -1,7 +1,9 @@
-name,intensity
-health,1
-categories,2
-catalog,6
-product,4
-cart,2
-order,1
+name,operations_per_hour
+UC01,3600
+UC02,7200
+UC03,21600
+UC04,7200
+UC05,7200
+UC06,14400
+UC07,7200
+UC08,3600
