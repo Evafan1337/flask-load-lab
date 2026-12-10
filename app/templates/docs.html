@@ -46,6 +46,10 @@
               <tr><td>GET</td><td><a href="{{ url_for('product_detail', product_id='notebook') }}">/api/products/notebook</a></td><td>Карточка товара по идентификатору</td></tr>
               <tr><td>POST</td><td><code>/api/cart</code></td><td>Проверка позиций и расчёт стоимости</td></tr>
               <tr><td>POST</td><td><code>/api/orders</code></td><td>Демо-заказ. Ответ 201 содержит номер заказа и сумму</td></tr>
+              <tr><td>GET</td><td><a href="{{ url_for('recommendations', product_id='notebook') }}">/api/recommendations?product_id=notebook</a></td><td>Похожие товары той же категории</td></tr>
+              <tr><td>GET</td><td><a href="{{ url_for('stock', product_id='notebook') }}">/api/stock/notebook</a></td><td>Остаток: локально или через Java-склад</td></tr>
+              <tr><td>GET</td><td><a href="{{ url_for('list_reviews', product_id='notebook') }}">/api/reviews?product_id=notebook</a></td><td>Отзывы о товаре</td></tr>
+              <tr><td>POST</td><td><code>/api/reviews</code></td><td>Новый отзыв. Оценка 1–5, текст до 240 символов. Ответ 201</td></tr>
             </tbody>
           </table>
         </div>
@@ -59,7 +63,8 @@
 
       <section id="jmeter">
         <h2>Планы JMeter</h2>
-        <p><code>profiles.jmx</code> содержит Smoke, стабильность и максперф. Интенсивность HTTP-кейсов задаёт <code>cases.csv</code>, параметры запуска — <code>profiles.properties</code>.</p>
+        <p><code>profiles.jmx</code> выбирает UC. Каждый UC — отдельный файл в <code>jmeter/ucs/</code> с несколькими семплами. Интенсивность — <code>cases.csv</code>.</p>
+        <p>Склад: Java Spring в <code>inventory-service/</code>, план <code>jmeter/inventory.jmx</code>, JMX MBean <code>lab.inventory:type=Warehouse,name=stats</code>.</p>
         <p><code>load.jmx</code> используется для упражнения с задержками и HTTP 503.</p>
         <p>Параметр каталога <code>delay_ms=250</code> добавляет задержку. Параметр заказа <code>error_rate=0.15</code> включает демонстрационные ответы 503.</p>
       </section>

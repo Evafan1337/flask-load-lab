@@ -16,18 +16,6 @@ services:
       - default
       - lab
     restart: unless-stopped
-  monitor:
-    image: python:3.13-slim
-    command: ["python", "-u", "/workspace/monitor/server.py", "--host", "0.0.0.0", "--reports", "/workspace/reports", "--reports", "/jmeter-results"]
-    ports:
-      - "127.0.0.1:8765:8765"
-    volumes:
-      - .:/workspace:ro
-      - type: bind
-        source: ${JMETER_LOG_DIR:-/tmp/flask-load-lab-jmeter}
-        target: /jmeter-results
-        read_only: true
-    restart: unless-stopped
 networks:
   lab:
     external: true

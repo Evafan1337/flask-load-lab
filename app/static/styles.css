@@ -63,9 +63,21 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(19rem, 22rem);
+  grid-template-areas: "catalog cart" "extras extras";
   align-items: start;
   gap: 1.5rem;
   padding-block: 1.75rem 2.5rem;
+}
+.catalog { grid-area: catalog; }
+.cart { grid-area: cart; }
+.extras { grid-area: extras; }
+.extras-list { margin-top: .5rem; }
+.review-form {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr) auto;
+  gap: .75rem;
+  align-items: end;
+  margin-top: 1rem;
 }
 
 .catalog, .cart, .field, .item-text, .product-details { min-width: 0; }
@@ -242,7 +254,12 @@ dialog > p { margin-top: .5rem; }
 }
 
 @media (max-width: 52rem) {
-  .layout { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "catalog" "cart" "extras";
+    gap: 1.25rem;
+  }
+  .review-form { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 36rem) {

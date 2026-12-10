@@ -37,7 +37,7 @@ def main():
         checks.append({"service": name, "http": 200})
 
     targets = get_json("http://127.0.0.1:9090/api/v1/targets")["data"]["activeTargets"]
-    jobs = ("flask", "locust") if args.with_locust else ("flask",)
+    jobs = ("flask", "inventory", "node", "jmeter", "locust") if args.with_locust else ("flask", "inventory", "node", "jmeter")
     for job in jobs:
         matches = [target for target in targets if target["labels"].get("job") == job]
         if not matches or any(target["health"] != "up" for target in matches):
@@ -55,7 +55,7 @@ def main():
             errors.append(f"Dashboard {dashboard['uid']} is not provisioned")
         for panel in dashboard["panels"]:
             for target in panel.get("targets", []):
-                expr = target["expr"].replace("$__rate_interval", "1m").replace("$endpoint", "/api/.*").replace("$generator", "locust(_headless)?")
+                expr = target["expr"].replace("$__rate_interval", "1m").replace("$endpoint", "/api/.*").replace("$generator", "locust(_headless)?").replace("$instance", ".*")
                 result = get_json("http://127.0.0.1:9090/api/v1/query?" + urlencode({"query": expr}))
                 series = len(result.get("data", {}).get("result", []))
                 query_count += 1

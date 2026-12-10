@@ -49,6 +49,24 @@ class MonitorTest(unittest.TestCase):
             reader = monitor.Reader([root / 'reports', root / 'logs'])
             self.assertEqual(reader.snapshot()['run'], jenkins.name)
 
+    def test_prometheus_counts_labeled_samples(self):
+        with tempfile.TemporaryDirectory() as directory:
+            reports = Path(directory)
+            run = reports / 'profile-20260101'
+            case = run / 'UC01'
+            case.mkdir(parents=True)
+            (run / 'profile.tsv').touch()
+            (run / '.success').touch()
+            now = int(time.time() * 1000)
+            (case / 'results.jtl').write_text(
+                f'timeStamp,elapsed,success,label\n{now},20,true,UC01 GET /health\n{now},40,false,UC01 GET /health\n',
+                encoding='utf-8',
+            )
+            text = monitor.Reader(reports).prometheus()
+            self.assertIn('jmeter_run_samples{uc="UC01"} 2', text)
+            self.assertIn('jmeter_run_errors{uc="UC01"} 1', text)
+            self.assertIn('label="UC01 GET /health",success="true"', text)
+
 
 if __name__ == '__main__':
     unittest.main()

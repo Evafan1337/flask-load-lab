@@ -1,6 +1,9 @@
+inventory-service/target/
 .venv/
 .runtime/
 __pycache__/
+pacing/build/
+jmeter/lib/*.jar
 *.py[cod]
 .pytest_cache/
 .env

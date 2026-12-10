@@ -57,6 +57,32 @@
       <p id="cart-error" class="message-error" role="alert"></p>
       <p id="receipt" class="receipt" role="status" hidden></p>
     </aside>
+
+    <section class="extras" id="extras" aria-labelledby="extras-title">
+      <h2 id="extras-title">Склад, похожие товары и отзывы</h2>
+      <p class="results">Откройте карточку товара — появятся остаток со склада, рекомендации и форма отзыва.</p>
+      <p id="stock-line" class="results" hidden></p>
+      <ul id="recommendations" class="products extras-list"></ul>
+      <form id="review-form" class="review-form" hidden>
+        <label class="field">
+          <span>Оценка</span>
+          <select id="review-rating">
+            <option value="5">5</option>
+            <option value="4">4</option>
+            <option value="3">3</option>
+            <option value="2">2</option>
+            <option value="1">1</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Отзыв</span>
+          <input id="review-text" maxlength="240" placeholder="Короткий отзыв о товаре">
+        </label>
+        <button class="primary" type="submit">Отправить отзыв</button>
+        <p id="review-error" class="message-error" role="alert"></p>
+      </form>
+      <ul id="reviews" class="cart-items"></ul>
+    </section>
   </main>
 
   <p id="cart-status" class="sr-only" role="status"></p>

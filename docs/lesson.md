@@ -76,14 +76,10 @@ docker compose logs --tail 30 jmeter
 
 | Кейс | Запрос |
 | --- | --- |
-| UC01 | `GET /health` — состояние сервера |
-| UC02 | `GET /api/categories` — категории |
-| UC03 | `GET /api/products` — каталог |
-| UC04 | `GET /api/products?q=…` — поиск |
-| UC05 | `GET /api/products?category=…` — фильтр по категории |
-| UC06 | `GET /api/products/notebook` — карточка товара |
-| UC07 | `POST /api/cart` — расчёт корзины |
-| UC08 | `POST /api/orders` — создание заказа |
+| UC01 `ucs/uc01_browse.jmx` | `GET /health`, `GET /api/categories`, `GET /api/products` |
+| UC02 `ucs/uc02_product.jmx` | карточка, рекомендации, остаток склада |
+| UC03 `ucs/uc03_checkout.jmx` | `POST /api/cart`, `POST /api/orders` |
+| UC04 `ucs/uc04_reviews.jmx` | список отзывов и `POST /api/reviews` |
 
 Номера используются в обоих CSV, контроллерах JMX, именах запросов в JTL, папках результатов и мониторе. Ранее сохранённые отчёты остаются с прежними именами.
 

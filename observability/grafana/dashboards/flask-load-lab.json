@@ -110,6 +110,27 @@
       "type": "link",
       "includeVars": true,
       "keepTime": true
+    },
+    {
+      "title": "Железо",
+      "url": "/d/lab-hardware",
+      "type": "link",
+      "includeVars": true,
+      "keepTime": true
+    },
+    {
+      "title": "Java",
+      "url": "/d/lab-java",
+      "type": "link",
+      "includeVars": true,
+      "keepTime": true
+    },
+    {
+      "title": "JMeter",
+      "url": "/d/lab-jmeter",
+      "type": "link",
+      "includeVars": true,
+      "keepTime": true
     }
   ],
   "panels": [

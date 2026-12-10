@@ -24,7 +24,10 @@ def test_store_and_documentation(client):
     assert '<html lang="ru">' in store.get_data(as_text=True)
     assert '/docs' in store.get_data(as_text=True)
     assert "Документация магазина" in client.get("/docs").get_data(as_text=True)
-    assert client.get("/health").json == {"status": "ok", "service": "flask-load-lab"}
+    health = client.get("/health").json
+    assert health["status"] == "ok"
+    assert health["service"] == "flask-load-lab"
+    assert health["inventory"] == "local-fallback"
 
 
 def test_catalog_and_products(client):
@@ -137,6 +140,38 @@ def test_process_metrics_are_available_on_windows_and_linux(client):
     assert samples(client, "flask_process_resident_memory_bytes")[0].value > 0
     assert samples(client, "flask_process_cpu_seconds_total")[0].value >= 0
     assert samples(client, "flask_process_threads")[0].value >= 1
+
+
+def test_recommendations_stock_and_reviews(client):
+    missing = client.get("/api/recommendations", query_string={"product_id": "missing"})
+    assert missing.status_code == 404
+    related = client.get("/api/recommendations", query_string={"product_id": "notebook"}).json
+    assert related["product_id"] == "notebook"
+    assert {item["id"] for item in related["recommendations"]} == {"notepad", "paper"}
+    stock = client.get("/api/stock/notebook").json
+    assert stock["id"] == "notebook"
+    assert stock["source"] == "local"
+    assert stock["available"] > 0
+    assert client.get("/api/stock/unknown").status_code == 404
+    empty = client.get("/api/reviews", query_string={"product_id": "notebook"}).json
+    assert empty == {"product_id": "notebook", "reviews": []}
+    created = client.post("/api/reviews", json={"product_id": "notebook", "rating": 5, "text": "Удобная клетка"})
+    assert created.status_code == 201
+    assert created.json["review"]["rating"] == 5
+    listed = client.get("/api/reviews", query_string={"product_id": "notebook"}).json["reviews"]
+    assert len(listed) == 1
+    assert listed[0]["text"] == "Удобная клетка"
+
+
+@pytest.mark.parametrize("body", [
+    None, {}, {"product_id": "notebook", "rating": 6, "text": "ok"},
+    {"product_id": "notebook", "rating": 5, "text": ""},
+    {"product_id": "missing", "rating": 5, "text": "ok"},
+])
+def test_invalid_reviews(client, body):
+    response = client.post("/api/reviews", json=body)
+    assert response.status_code == 400
+    assert response.json["error"] == "invalid_parameter"
 
 
 def test_factories_have_independent_metrics_registries():

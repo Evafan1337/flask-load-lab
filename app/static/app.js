@@ -1,4 +1,5 @@
 let catalog = [];
+let activeProductId = null;
 const items = new Map();
 const money = new Intl.NumberFormat("ru-RU", {
   style: "currency",
@@ -187,11 +188,13 @@ products.addEventListener("click", async (event) => {
   details.disabled = true;
   byId("results-count").classList.remove("message-error");
   try {
-    const { product } = await requestJSON(`/api/products/${encodeURIComponent(details.dataset.detail)}`);
+    const id = details.dataset.detail;
+    const { product } = await requestJSON(`/api/products/${encodeURIComponent(id)}`);
     byId("product-title").textContent = product.name;
     byId("product-description").textContent = product.description;
     byId("product-price").textContent = money.format(product.price);
     byId("product-dialog").showModal();
+    await showExtras(id);
   } catch (error) {
     byId("results-count").classList.add("message-error");
     byId("results-count").textContent = error.message;
@@ -290,5 +293,58 @@ async function loadStore() {
     byId("results-count").textContent = `Каталог недоступен. ${error.message}`;
   }
 }
+
+async function showExtras(productId) {
+  activeProductId = productId;
+  byId("review-form").hidden = false;
+  byId("review-error").textContent = "";
+  try {
+    const [stock, related, listed] = await Promise.all([
+      requestJSON(`/api/stock/${encodeURIComponent(productId)}`),
+      requestJSON(`/api/recommendations?product_id=${encodeURIComponent(productId)}`),
+      requestJSON(`/api/reviews?product_id=${encodeURIComponent(productId)}`),
+    ]);
+    const stockLine = byId("stock-line");
+    stockLine.hidden = false;
+    stockLine.textContent = `На складе ${stock.available} шт. (${stock.warehouse}, ${stock.source}).`;
+    byId("recommendations").replaceChildren(...related.recommendations.map((item) => {
+      const row = document.createElement("li");
+      row.className = "product";
+      row.textContent = `${item.name} — ${money.format(item.price)}`;
+      return row;
+    }));
+    renderReviews(listed.reviews);
+  } catch (error) {
+    byId("stock-line").hidden = false;
+    byId("stock-line").textContent = error.message;
+  }
+}
+
+function renderReviews(reviews) {
+  byId("reviews").replaceChildren(...reviews.map((review) => {
+    const row = document.createElement("li");
+    row.className = "cart-row";
+    row.textContent = `${review.rating}/5 · ${review.text}`;
+    return row;
+  }));
+}
+
+byId("review-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!activeProductId) return;
+  byId("review-error").textContent = "";
+  try {
+    await requestJSON("/api/reviews", {
+      product_id: activeProductId,
+      rating: Number(byId("review-rating").value),
+      text: byId("review-text").value,
+    });
+    byId("review-text").value = "";
+    const listed = await requestJSON(`/api/reviews?product_id=${encodeURIComponent(activeProductId)}`);
+    renderReviews(listed.reviews);
+  } catch (error) {
+    byId("review-error").textContent = error.message;
+  }
+});
 
 loadStore();

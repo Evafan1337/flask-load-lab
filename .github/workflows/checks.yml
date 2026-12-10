@@ -98,19 +98,17 @@ jobs:
               if ($server.HasExited) { throw 'Flask exited during startup' }
             }
             if (!$ready) { throw 'Flask did not start' }
-            $jmeter = Join-Path $env:RUNNER_TEMP 'apache-jmeter-5.6.3/bin/jmeter.bat'
-            $results = Join-Path $out.FullName 'results.jtl'
-            & $jmeter -n -t jmeter/profiles.jmx -q jmeter/profiles.properties '-JPROFILE=smoke' `
-              -l $results -j (Join-Path $out.FullName 'jmeter.log') `
-              -e -o (Join-Path $out.FullName 'html')
+            $env:JMETER = Join-Path $env:RUNNER_TEMP 'apache-jmeter-5.6.3/bin/jmeter.bat'
+            $env:SKIP_INVENTORY_UC = '1'
+            python scripts/run_profile.py smoke --output-dir $out.FullName
             if ($LASTEXITCODE -ne 0) { throw 'JMeter returned an error' }
-            $samples = @(Import-Csv -LiteralPath $results)
-            if ($samples.Count -ne 6 -or @($samples | Where-Object success -ne 'true').Count -gt 0 -or
-                @($samples.label | Sort-Object -Unique).Count -ne 6 -or
-                @($samples | Where-Object responseCode -eq '200').Count -ne 5 -or
-                @($samples | Where-Object responseCode -eq '201').Count -ne 1 -or
-                !(Test-Path (Join-Path $out.FullName 'html/index.html'))) {
-              throw 'Expected six successful samples and an HTML report'
+            $run = Get-ChildItem -LiteralPath $out.FullName -Directory -Filter 'profile-*' | Select-Object -First 1
+            $samples = @(Get-ChildItem -LiteralPath $run.FullName -Recurse -Filter results.jtl | ForEach-Object { Import-Csv -LiteralPath $_.FullName })
+            $ok = @($samples | Where-Object success -eq 'true')
+            if ($samples.Count -lt 10 -or $ok.Count -ne $samples.Count -or
+                @($samples.label | Sort-Object -Unique).Count -ne $samples.Count -or
+                @($samples | Where-Object responseCode -eq '201').Count -lt 2) {
+              throw 'Expected at least ten successful unique-label samples including two HTTP 201'
             }
             $samples | Format-Table label,responseCode,success
           } finally {

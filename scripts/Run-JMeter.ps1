@@ -1,9 +1,15 @@
 [CmdletBinding()]
 param(
-    [string]$Profile,
-    [ValidateRange(0, 86400)][int]$DurationSeconds = 0,
-    [double]$LoadMultiplier = 0,
-    [ValidateRange(0, 1000)][int]$Threads = 0,
+    [ValidateSet('smoke', 'stability', 'maxperf')][string]$Profile = 'smoke',
+    [int]$StabilityRampUpSeconds,
+    [int]$StabilityDurationSeconds,
+    [double]$Coefficient,
+    [double]$StabilityCoefficient,
+    [int]$MaxperfRampUpSeconds,
+    [int]$MaxperfStepSeconds,
+    [int]$MaxperfSteps,
+    [double]$MaxperfMaxProfile,
+    [string]$Plan,
     [string]$JMeter,
     [string]$OutputDir,
     [string]$ServerHost,
@@ -22,11 +28,16 @@ if (-not (Test-Path -LiteralPath $python)) {
         $python = $command.Source
     }
 }
-$runnerArgs = @((Join-Path $PSScriptRoot 'run_profile.py'))
-if ($Profile) { $runnerArgs += $Profile }
-if ($PSBoundParameters.ContainsKey('DurationSeconds')) { $runnerArgs += @('--duration', $DurationSeconds.ToString([Globalization.CultureInfo]::InvariantCulture)) }
-if ($PSBoundParameters.ContainsKey('LoadMultiplier')) { $runnerArgs += @('--multiplier', $LoadMultiplier.ToString([Globalization.CultureInfo]::InvariantCulture)) }
-if ($PSBoundParameters.ContainsKey('Threads')) { $runnerArgs += @('--threads', $Threads.ToString([Globalization.CultureInfo]::InvariantCulture)) }
+$runnerArgs = @((Join-Path $PSScriptRoot 'run_profile.py'), $Profile)
+if ($Plan) { $runnerArgs += @('--plan', $Plan) }
+if ($PSBoundParameters.ContainsKey('StabilityRampUpSeconds')) { $runnerArgs += @('--stability-ramp-up', $StabilityRampUpSeconds.ToString([Globalization.CultureInfo]::InvariantCulture)) }
+if ($PSBoundParameters.ContainsKey('StabilityDurationSeconds')) { $runnerArgs += @('--stability-duration', $StabilityDurationSeconds.ToString([Globalization.CultureInfo]::InvariantCulture)) }
+if ($PSBoundParameters.ContainsKey('Coefficient')) { $runnerArgs += @('--coefficient', $Coefficient.ToString([Globalization.CultureInfo]::InvariantCulture)) }
+if ($PSBoundParameters.ContainsKey('StabilityCoefficient')) { $runnerArgs += @('--coefficient', $StabilityCoefficient.ToString([Globalization.CultureInfo]::InvariantCulture)) }
+if ($PSBoundParameters.ContainsKey('MaxperfRampUpSeconds')) { $runnerArgs += @('--maxperf-ramp-up', $MaxperfRampUpSeconds.ToString([Globalization.CultureInfo]::InvariantCulture)) }
+if ($PSBoundParameters.ContainsKey('MaxperfStepSeconds')) { $runnerArgs += @('--maxperf-step-seconds', $MaxperfStepSeconds.ToString([Globalization.CultureInfo]::InvariantCulture)) }
+if ($PSBoundParameters.ContainsKey('MaxperfSteps')) { $runnerArgs += @('--maxperf-steps', $MaxperfSteps.ToString([Globalization.CultureInfo]::InvariantCulture)) }
+if ($PSBoundParameters.ContainsKey('MaxperfMaxProfile')) { $runnerArgs += @('--maxperf-max-profile', $MaxperfMaxProfile.ToString([Globalization.CultureInfo]::InvariantCulture)) }
 if ($JMeter) { $runnerArgs += @('--jmeter', $JMeter) }
 if ($OutputDir) { $runnerArgs += @('--output-dir', $OutputDir) }
 if ($ServerHost) { $runnerArgs += @('--host', $ServerHost) }

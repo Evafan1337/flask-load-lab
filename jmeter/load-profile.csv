@@ -1,9 +1,6 @@
-case,operations_per_hour,duration_seconds,jmx_path
-UC01,3600,120,jmeter/case.jmx
-UC02,7200,120,jmeter/case.jmx
-UC03,21600,120,jmeter/case.jmx
-UC04,7200,120,jmeter/case.jmx
-UC05,7200,120,jmeter/case.jmx
-UC06,14400,120,jmeter/case.jmx
-UC07,7200,120,jmeter/case.jmx
-UC08,3600,120,jmeter/case.jmx
+case,requests_per_hour
+UC01,21600
+UC02,14400
+UC03,7200
+UC04,3600
+UC05,7200

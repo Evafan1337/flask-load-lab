@@ -31,7 +31,7 @@ class Reader:
             if run != self.run:
                 self.run, self.files = run, {}
             for path in run.glob('*/results.jtl'):
-                data = self.files.setdefault(path, {'offset': 0, 'header': None, 'total': 0, 'errors': 0, 'elapsed': 0, 'seconds': defaultdict(int)})
+                data = self.files.setdefault(path, {'offset': 0, 'header': None, 'total': 0, 'errors': 0, 'elapsed': 0, 'seconds': defaultdict(int), 'labels': defaultdict(lambda: {'total': 0, 'errors': 0, 'elapsed': 0})})
                 try:
                     with path.open('rb') as f:
                         if f.seek(0, 2) < data['offset']:
@@ -59,6 +59,10 @@ class Reader:
                         data['errors'] += not success
                         data['elapsed'] += elapsed
                         data['seconds'][stamp] += 1
+                        bucket = data['labels'][(item.get('label') or 'unknown', 'true' if success else 'false')]
+                        bucket['total'] += 1
+                        bucket['errors'] += not success
+                        bucket['elapsed'] += elapsed
                 except (OSError, UnicodeError, csv.Error):
                     continue
             cases, series = [], defaultdict(int)
@@ -71,6 +75,38 @@ class Reader:
                               'mean_ms': round(data['elapsed'] / data['total'], 1) if data['total'] else 0})
             status = 'running' if (run / '.running').exists() else 'failed' if (run / '.failed').exists() else 'finished' if (run / '.success').exists() else 'unknown'
             return {'run': run.name, 'status': status, 'cases': cases, 'series': sorted(series.items())}
+
+    def prometheus(self):
+        snap = self.snapshot()
+        lines = [
+            '# HELP jmeter_run_samples Completed JMeter samples in the latest run',
+            '# TYPE jmeter_run_samples counter',
+            '# HELP jmeter_run_errors Failed JMeter samples in the latest run',
+            '# TYPE jmeter_run_errors counter',
+            '# HELP jmeter_run_duration_milliseconds Sum of sample elapsed time in the latest run',
+            '# TYPE jmeter_run_duration_milliseconds counter',
+            '# HELP jmeter_run_samples_labeled Completed JMeter samples by label',
+            '# TYPE jmeter_run_samples_labeled counter',
+        ]
+        if snap.get('status') == 'waiting':
+            return '\n'.join(lines) + '\n'
+        for case in snap['cases']:
+            uc = prom_label(case['name'])
+            lines.append(f'jmeter_run_samples{{uc="{uc}"}} {case["total"]}')
+            lines.append(f'jmeter_run_errors{{uc="{uc}"}} {case["errors"]}')
+            lines.append(f'jmeter_run_duration_milliseconds{{uc="{uc}"}} {case["mean_ms"] * case["total"] if case["total"] else 0}')
+        with self.lock:
+            for path, data in sorted(self.files.items()):
+                uc = prom_label(path.parent.name)
+                for (label, success), bucket in sorted(data.get('labels', {}).items()):
+                    lines.append(
+                        f'jmeter_run_samples_labeled{{uc="{uc}",label="{prom_label(label)}",success="{success}"}} {bucket["total"]}'
+                    )
+        return '\n'.join(lines) + '\n'
+
+
+def prom_label(value):
+    return str(value).replace('\\', '\\\\').replace('\n', ' ').replace('"', '\\"')
 
 
 def main():
@@ -87,6 +123,8 @@ def main():
                 data, content_type = HTML, 'text/html; charset=utf-8'
             elif self.path == '/api/status':
                 data, content_type = json.dumps(reader.snapshot(), ensure_ascii=False).encode(), 'application/json; charset=utf-8'
+            elif self.path.split('?', 1)[0] == '/metrics':
+                data, content_type = reader.prometheus().encode(), 'text/plain; version=0.0.4; charset=utf-8'
             else:
                 self.send_error(404)
                 return

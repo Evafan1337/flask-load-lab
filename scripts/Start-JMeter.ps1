@@ -1,5 +1,9 @@
 [CmdletBinding()]
-param([string]$Plan, [string]$JMeter)
+param(
+    [ValidateSet('smoke', 'stability', 'maxperf')][string]$Profile = 'smoke',
+    [string]$Plan,
+    [string]$JMeter
+)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $python = Join-Path $root '.venv\Scripts\python.exe'
@@ -13,7 +17,7 @@ if (-not (Test-Path -LiteralPath $python)) {
         $python = $command.Source
     }
 }
-$runnerArgs = @((Join-Path $PSScriptRoot 'run_profile.py'), '--gui')
+$runnerArgs = @((Join-Path $PSScriptRoot 'run_profile.py'), $Profile, '--gui')
 if ($Plan) { $runnerArgs += @('--plan', $Plan) }
 if ($JMeter) { $runnerArgs += @('--jmeter', $JMeter) }
 $env:PYTHONUTF8 = '1'

@@ -6,7 +6,7 @@ root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 if [[ ${1:-} == --help || ${1:-} == -h ]]; then
     printf '%s\n' \
         'Usage: ./scripts/run-jmeter.sh [path/to/plan.jmx]' \
-        'Opens JMeter GUI with profiles.jmx by default. For load tests use ./scripts/run-profile.sh.'
+        'Opens JMeter GUI for uc01_browse.jmx by default. For all UC plans use ./scripts/run-profile.sh.'
     exit 0
 fi
 

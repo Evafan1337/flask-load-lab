@@ -13,12 +13,14 @@ docker compose up --build -d --wait
 docker compose run --rm --build jmeter smoke
 ```
 
-При первой сборке Docker скачает базовые образы и JMeter 5.6.3. Smoke проверяет восемь запросов от каталога до создания заказа. Путь к HTML-отчёту выводится в терминал.
+При первой сборке Docker скачает образы, соберёт Flask и Java-склад. Smoke проходит четыре UC-файла (`jmeter/ucs/`) с несколькими семплами в каждом. Склад: [inventory-service](inventory-service/README.md), план `jmeter/inventory.jmx`.
 
 | Что открыть | Адрес |
 | --- | --- |
 | Магазин и корзина | [127.0.0.1:5000](http://127.0.0.1:5000/) |
 | Документация магазина | [Справка и API](http://127.0.0.1:5000/docs) |
+| Склад (Spring) | [127.0.0.1:8088/actuator/health](http://127.0.0.1:8088/actuator/health) |
+| JMX склада | `localhost:9010` MBean `lab.inventory:type=Warehouse,name=stats` |
 | Метрики магазина | [Grafana](http://127.0.0.1:3000/d/flask-load-lab) |
 | Сбор метрик | [Цели Prometheus](http://127.0.0.1:9090/targets) |
 

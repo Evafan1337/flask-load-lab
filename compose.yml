@@ -1,8 +1,20 @@
 name: flask-load-lab
 services:
+  inventory:
+    build:
+      context: ./inventory-service
+    ports:
+      - "127.0.0.1:8088:8088"
+      - "127.0.0.1:9010:9010"
+    restart: unless-stopped
   flask:
     build: .
     ports: ["127.0.0.1:5000:5000"]
+    environment:
+      INVENTORY_URL: http://inventory:8088
+    depends_on:
+      inventory:
+        condition: service_healthy
     restart: unless-stopped
   locust:
     profiles: [locust]
@@ -13,6 +25,26 @@ services:
     depends_on:
       flask:
         condition: service_healthy
+    restart: unless-stopped
+  node-exporter:
+    image: prom/node-exporter:v1.9.1
+    pid: host
+    command:
+      - --path.rootfs=/host
+    volumes:
+      - /:/host:ro
+    ports: ["127.0.0.1:9100:9100"]
+    restart: unless-stopped
+  monitor:
+    image: python:3.13-slim
+    command: ["python", "-u", "/workspace/monitor/server.py", "--host", "0.0.0.0", "--reports", "/workspace/reports", "--reports", "/jmeter-results"]
+    ports: ["127.0.0.1:8765:8765"]
+    volumes:
+      - .:/workspace:ro
+      - type: bind
+        source: ${JMETER_LOG_DIR:-./reports}
+        target: /jmeter-results
+        read_only: true
     restart: unless-stopped
   prometheus:
     image: prom/prometheus:v3.16.0
@@ -25,7 +57,7 @@ services:
     volumes:
       - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus-data:/prometheus
-    depends_on: [flask]
+    depends_on: [flask, inventory, node-exporter, monitor]
     restart: unless-stopped
   grafana:
     image: grafana/grafana:13.3.1

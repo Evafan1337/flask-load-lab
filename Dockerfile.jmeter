@@ -1,4 +1,4 @@
-FROM eclipse-temurin:17-jre-jammy
+FROM eclipse-temurin:17-jdk-jammy AS build
 
 RUN (curl -fsSL --connect-timeout 15 https://archive.apache.org/dist/jmeter/binaries/apache-jmeter-5.6.3.tgz -o /tmp/jmeter.tgz \
     || curl -fsSL --connect-timeout 15 https://dlcdn.apache.org/jmeter/binaries/apache-jmeter-5.6.3.tgz -o /tmp/jmeter.tgz) \
@@ -6,6 +6,12 @@ RUN (curl -fsSL --connect-timeout 15 https://archive.apache.org/dist/jmeter/bina
     && tar -xzf /tmp/jmeter.tgz -C /opt \
     && rm /tmp/jmeter.tgz
 
+COPY pacing/src /src
+RUN javac --release 17 -encoding UTF-8 -cp "/opt/apache-jmeter-5.6.3/lib/*:/opt/apache-jmeter-5.6.3/lib/ext/*" -d /out /src/lab/jmeter/*.java \
+    && jar cf /opt/apache-jmeter-5.6.3/lib/ext/pacing-timer.jar -C /out .
+
+FROM eclipse-temurin:17-jre-jammy
+COPY --from=build /opt/apache-jmeter-5.6.3 /opt/apache-jmeter-5.6.3
 COPY scripts/jmeter-container.sh /usr/local/bin/run-jmeter
 ENV PATH="/opt/apache-jmeter-5.6.3/bin:${PATH}"
 WORKDIR /tmp

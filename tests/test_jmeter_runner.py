@@ -1,6 +1,4 @@
-import csv
 import importlib.util
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -10,29 +8,57 @@ spec.loader.exec_module(runner)
 
 
 class RunnerTest(unittest.TestCase):
-    def test_csv_utf8_bom_unicode_path_and_overrides(self):
-        with tempfile.TemporaryDirectory(prefix='учебный каталог ') as directory:
-            directory = Path(directory)
-            plan = directory / 'план.jmx'
-            plan.write_text('<jmeterTestPlan/>', encoding='utf-8')
-            profile = directory / 'профиль.csv'
-            with profile.open('w', encoding='utf-8-sig', newline='') as f:
-                writer = csv.writer(f)
-                writer.writerow(['case', 'operations_per_hour', 'duration_seconds', 'jmx_path'])
-                writer.writerow(['UC03', '5400', '20', str(plan)])
-            name, rate, duration, actual = runner.read_profile(profile, 2, 7)[0]
-            self.assertEqual((name, rate, duration, actual), ('UC03', 3.0, 7, plan))
+    def test_profile_and_uc_plans(self):
+        self.assertEqual(runner.validated_profile('smoke'), 'smoke')
+        with self.assertRaises(ValueError):
+            runner.validated_profile('load')
+        names = [name for name, _ in runner.uc_plans()]
+        self.assertEqual(names, ['UC01', 'UC02', 'UC03', 'UC04', 'UC05'])
+        for name, plan in runner.uc_plans():
+            text = plan.read_text(encoding='utf-8')
+            self.assertIn('testname="Smoke"', text)
+            self.assertIn('testname="Стабильность"', text)
+            self.assertIn('testname="Максперф"', text)
+            self.assertIn('TransactionController', text)
+            self.assertIn('testname="Summary Report"', text)
+            self.assertIn('testname="Aggregate Report"', text)
+            self.assertIn('testname="Response Time Graph"', text)
+            self.assertNotIn('SwitchController', text)
+            if name == 'UC05':
+                self.assertIn('lab.jmeter.PacingTimer', text)
+            else:
+                self.assertNotIn('lab.jmeter.PacingTimer', text)
+                self.assertIn('ConstantThroughputTimer', text)
+        profile = (Path(__file__).resolve().parents[1] / 'jmeter' / 'load-profile.csv').read_text(encoding='utf-8')
+        self.assertIn('case,requests_per_hour', profile)
+        self.assertIn('UC01,21600', profile)
 
-    def test_invalid_data_and_jtl(self):
+    def test_invalid_numbers_and_jtl(self):
         for value in ['0', '-1', 'nan', 'inf', 'bad']:
             with self.assertRaises(ValueError):
                 runner.positive_number(value, 'rate')
-        with tempfile.TemporaryDirectory() as directory:
-            results = Path(directory) / 'ответ.jtl'
-            results.write_text('success,label\ntrue,Нагрузка\n', encoding='utf-8')
+        self.assertEqual(runner.bounded_integer('0', 'ramp', 10, 0), 0)
+        with self.assertRaises(ValueError):
+            runner.bounded_integer('0', 'steps', 10)
+        with tempfile_jtl('success,label\ntrue,Нагрузка\n') as results:
             self.assertTrue(runner.successful_samples(results))
-            results.write_text('success,label\nfalse,Ошибка\n', encoding='utf-8')
+        with tempfile_jtl('success,label\nfalse,Ошибка\n') as results:
             self.assertFalse(runner.successful_samples(results))
+
+
+class tempfile_jtl:
+    def __init__(self, text):
+        self.text = text
+
+    def __enter__(self):
+        import tempfile
+        self.directory = tempfile.TemporaryDirectory()
+        path = Path(self.directory.name) / 'ответ.jtl'
+        path.write_text(self.text, encoding='utf-8')
+        return path
+
+    def __exit__(self, *_):
+        self.directory.cleanup()
 
 
 if __name__ == '__main__':

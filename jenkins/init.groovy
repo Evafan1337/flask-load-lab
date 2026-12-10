@@ -26,14 +26,25 @@ if (!j.isUseSecurity()) {
     j.setAuthorizationStrategy(auth)
     j.save()
 }
-if (j.getItem('load-test') == null) {
-    WorkflowJob job = j.createProject(WorkflowJob, 'load-test')
-    job.setDefinition(new CpsFlowDefinition("node { load '/workspace/jenkins/pipeline.groovy' }", true))
-    job.addProperty(new ParametersDefinitionProperty(
-        new StringParameterDefinition('DURATION_SECONDS', '120', 'Длительность каждого кейса, секунды (1–86400).'),
-        new StringParameterDefinition('LOAD_MULTIPLIER', '1', 'Множитель интенсивности из CSV, например 2.'),
-        new StringParameterDefinition('THREADS', '8', 'Потоков JMeter на кейс.'),
-    ))
-    job.addProperty(new DisableConcurrentBuildsJobProperty())
-    job.save()
+WorkflowJob job = j.getItem('load-test') as WorkflowJob
+if (job == null) {
+    job = j.createProject(WorkflowJob, 'load-test')
 }
+job.setDefinition(new CpsFlowDefinition("node { load '/workspace/jenkins/pipeline.groovy' }", true))
+def existingParameters = job.getProperty(ParametersDefinitionProperty)
+if (existingParameters != null) {
+    job.removeProperty(existingParameters)
+}
+job.addProperty(new ParametersDefinitionProperty(
+    new StringParameterDefinition('PROFILE', 'smoke', 'smoke, stability или maxperf. Запускаются все UC.'),
+    new StringParameterDefinition('STABILITY_RAMP_UP_SECONDS', '30', 'Стабильность: долгий разгон, секунды.'),
+    new StringParameterDefinition('STABILITY_DURATION_SECONDS', '120', 'Стабильность: длительность одной ступени после разгона, секунды.'),
+    new StringParameterDefinition('COEFFICIENT', '1', 'Поправочный коэффициент к CSV (запросы/час). Целевой RPS = requests_per_hour / 3600 × коэффициент. Стабильность держит 90% этого максимума, последняя ступень максперфа — 100%.'),
+    new StringParameterDefinition('MAXPERF_RAMP_UP_SECONDS', '5', 'Максперф: разгон внутри каждой ступени, секунды.'),
+    new StringParameterDefinition('MAXPERF_STEP_SECONDS', '30', 'Максперф: длина ступени, включая разгон, секунды.'),
+    new StringParameterDefinition('MAXPERF_STEPS', '4', 'Максперф: число ступеней.'),
+))
+if (job.getProperty(DisableConcurrentBuildsJobProperty) == null) {
+    job.addProperty(new DisableConcurrentBuildsJobProperty())
+}
+job.save()

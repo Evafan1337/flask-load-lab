@@ -1,9 +1,15 @@
 """Учебный интернет-магазин и метрики нагрузочного тестирования."""
 
+import json
 import math
 import os
 import random
 import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections import defaultdict
+from threading import Lock
 from uuid import uuid4
 
 import psutil
@@ -61,6 +67,9 @@ def create_app(test_config=None):
         ["method", "endpoint"], registry=registry,
     )
     app.extensions["metrics_registry"] = registry
+    reviews_lock = Lock()
+    reviews_by_product = defaultdict(list)
+    local_stock = {product_id: 40 + (index * 7) % 30 for index, product_id in enumerate(PRODUCTS)}
 
     @app.before_request
     def start_request():
@@ -128,6 +137,29 @@ def create_app(test_config=None):
             "total": sum(line["subtotal"] for line in lines),
         }
 
+    def inventory_base():
+        return os.environ.get("INVENTORY_URL", "").strip().rstrip("/")
+
+    def fetch_stock(product_id):
+        base = inventory_base()
+        if not base:
+            return {
+                "id": product_id,
+                "available": local_stock.get(product_id, 0),
+                "warehouse": "local-fallback",
+                "source": "local",
+            }
+        url = f"{base}/api/skus/{urllib.parse.quote(product_id)}"
+        try:
+            with urllib.request.urlopen(url, timeout=1.5) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, ValueError) as error:
+            raise RuntimeError(f"Склад недоступен: {error}") from error
+        if not isinstance(payload, dict) or payload.get("id") != product_id:
+            raise RuntimeError("Склад вернул некорректный ответ.")
+        payload["source"] = "inventory"
+        return payload
+
     @app.errorhandler(ValueError)
     def invalid_argument(error):
         return jsonify(error="invalid_parameter", message=str(error)), 400
@@ -150,7 +182,11 @@ def create_app(test_config=None):
 
     @app.get("/health")
     def health():
-        return jsonify(status="ok", service="flask-load-lab")
+        return jsonify(
+            status="ok",
+            service="flask-load-lab",
+            inventory="configured" if inventory_base() else "local-fallback",
+        )
 
     @app.get("/api/categories")
     def categories():
@@ -211,6 +247,61 @@ def create_app(test_config=None):
                 message="Сервис оформления заказа временно недоступен.",
             ), 503
         return jsonify(order_number=uuid4().hex[:12].upper(), **quote), 201
+
+    @app.get("/api/recommendations")
+    def recommendations():
+        product_id = request.args.get("product_id", "").strip()
+        product = PRODUCTS.get(product_id)
+        if product is None:
+            abort(404)
+        related = [
+            {"id": other_id, "name": other["name"], "price": other["price"], "category": other["category"]}
+            for other_id, other in PRODUCTS.items()
+            if other_id != product_id and other["category"] == product["category"]
+        ]
+        return jsonify(product_id=product_id, recommendations=related)
+
+    @app.get("/api/stock/<product_id>")
+    def stock(product_id):
+        if product_id not in PRODUCTS:
+            abort(404)
+        try:
+            return jsonify(fetch_stock(product_id))
+        except RuntimeError as error:
+            return jsonify(error="inventory_unavailable", message=str(error)), 503
+
+    @app.get("/api/reviews")
+    def list_reviews():
+        product_id = request.args.get("product_id", "").strip()
+        if product_id not in PRODUCTS:
+            abort(404)
+        with reviews_lock:
+            items = list(reviews_by_product[product_id])
+        return jsonify(product_id=product_id, reviews=items)
+
+    @app.post("/api/reviews")
+    def create_review():
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict):
+            raise ValueError("Ожидается JSON с product_id, rating и text.")
+        product_id = body.get("product_id")
+        rating = body.get("rating")
+        text = body.get("text", "")
+        if product_id not in PRODUCTS:
+            raise ValueError("Товар не найден в каталоге.")
+        if type(rating) is not int or not 1 <= rating <= 5:
+            raise ValueError("Оценка должна быть целым числом от 1 до 5.")
+        if not isinstance(text, str) or not 1 <= len(text.strip()) <= 240:
+            raise ValueError("Текст отзыва — от 1 до 240 символов.")
+        review = {
+            "id": uuid4().hex[:8],
+            "product_id": product_id,
+            "rating": rating,
+            "text": text.strip(),
+        }
+        with reviews_lock:
+            reviews_by_product[product_id].append(review)
+        return jsonify(review=review), 201
 
     @app.get("/metrics")
     def metrics():
